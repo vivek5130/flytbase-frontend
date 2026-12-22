@@ -272,8 +272,8 @@ export default function App() {
             >
               <span
                 className={`hidden cursor-help items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${health?.database_connected
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border-red-200 bg-red-50 text-red-700"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                  : "border-red-200 bg-red-50 text-red-700"
                   }`}
               >
                 <Database className="h-3 w-3" />
@@ -291,8 +291,8 @@ export default function App() {
             >
               <span
                 className={`hidden cursor-help items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold md:inline-flex ${health?.gemini_configured
-                    ? "border-sky-200 bg-sky-50 text-sky-700"
-                    : "border-slate-200 bg-slate-100 text-slate-600"
+                  ? "border-sky-200 bg-sky-50 text-sky-700"
+                  : "border-slate-200 bg-slate-100 text-slate-600"
                   }`}
               >
                 <Sparkles className="h-3 w-3" />
