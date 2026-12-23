@@ -3,7 +3,7 @@ import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { mediaUrl } from "../lib/api";
 import { formatLabel, formatTime, SEVERITY_META } from "../lib/format";
 import type { AlertOut, PatrolDetailOut, Severity } from "../types/api";
-import { SeverityBadge, SourceBadge } from "./Badges";
+import { SeverityBadge } from "./Badges";
 import { InfoTip } from "./Tooltip";
 
 interface AlertsViewProps {
@@ -72,7 +72,6 @@ export function AlertsView({ patrol, onAckAlert }: AlertsViewProps) {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <SeverityBadge severity={a.severity} />
-                      <SourceBadge mode={a.source_mode} />
                       <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-600">
                         {a.rule_id}
                       </span>

@@ -175,6 +175,49 @@ export interface SystemLimits {
   };
 }
 
+export interface LLMTraceOut {
+  id: string;
+  patrol_id: string | null;
+  operation: "vision_frame" | "summary" | "qa";
+  engine: "gemini" | "grounded_local_fallback";
+  model: string;
+  status: "ok" | "fallback" | "error";
+  latency_ms: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  context_chars: number;
+  context_preview: string;
+  response_preview: string;
+  error_message: string | null;
+  correlation_id: string | null;
+  created_at: string;
+}
+
+export interface ObservabilityBreakdownItem {
+  operation: string;
+  calls: number;
+  avg_latency_ms: number;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  error_count: number;
+}
+
+export interface ObservabilitySummaryOut {
+  total_calls: number;
+  gemini_calls: number;
+  fallback_calls: number;
+  error_calls: number;
+  avg_latency_ms: number;
+  p95_latency_ms: number;
+  total_input_tokens: number;
+  total_output_tokens: number;
+  total_tokens: number;
+  by_operation: ObservabilityBreakdownItem[];
+  traces: LLMTraceOut[];
+}
+
 export interface AssistantResponse {
   patrol_id: string;
   answer: string;
@@ -182,6 +225,7 @@ export interface AssistantResponse {
   engine: "gemini" | "grounded_local_fallback";
   engine_label: string;
   evidence_count: number;
+  trace?: LLMTraceOut | null;
 }
 
 export interface SummaryResponse {
@@ -190,6 +234,7 @@ export interface SummaryResponse {
   engine: "gemini" | "grounded_local_fallback";
   engine_label: string;
   generated_at: string;
+  trace?: LLMTraceOut | null;
 }
 
 export interface CustomEventResponse {

@@ -69,9 +69,6 @@ export function TelemetryMap({ frames, cursor, alerts }: TelemetryMapProps) {
           Flight Map
           <InfoTip text="Simplified top-down layout showing the drone's simulated path and where alerts occurred." />
         </h3>
-        <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-          SIM MAP
-        </span>
       </div>
 
       <svg

@@ -14,7 +14,7 @@ import {
 import { mediaUrl } from "../lib/api";
 import { formatLabel, formatTime, SEVERITY_META } from "../lib/format";
 import type { PatrolDetailOut } from "../types/api";
-import { RealFrameBadge, SeverityBadge, SourceBadge } from "./Badges";
+import { SeverityBadge } from "./Badges";
 import { TelemetryMap } from "./TelemetryMap";
 import { InfoTip } from "./Tooltip";
 
@@ -76,10 +76,6 @@ export function ReplayView({ patrol, initialFrameIndex = 0, onInspectAlerts }: R
           Simulated Playback — replaying saved frames in order
           <InfoTip text="Plays back stored frames and simulated GPS step by step. This is not connected to a live flying drone." />
         </span>
-        <div className="flex items-center gap-2">
-          <SourceBadge mode={currentFrame.source_mode} />
-          <RealFrameBadge isReal={currentFrame.is_real_frame} />
-        </div>
       </div>
 
       {/* Main split */}
@@ -272,9 +268,6 @@ export function ReplayView({ patrol, initialFrameIndex = 0, onInspectAlerts }: R
                 Drone Stats
                 <InfoTip text="Simulated GPS coordinates, height, speed, heading, and battery synced to this frame's timestamp." />
               </h3>
-              <span className="rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                SIM
-              </span>
             </div>
             {tel ? (
               <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs">

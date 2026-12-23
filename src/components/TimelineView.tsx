@@ -3,7 +3,6 @@ import { Filter, Play, Search } from "lucide-react";
 import { mediaUrl } from "../lib/api";
 import { formatLabel, formatTime } from "../lib/format";
 import type { PatrolDetailOut } from "../types/api";
-import { RealFrameBadge, SourceBadge } from "./Badges";
 import { InfoTip } from "./Tooltip";
 
 interface TimelineViewProps {
@@ -235,8 +234,6 @@ export function TimelineView({ patrol, onJumpToReplay }: TimelineViewProps) {
                       <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
                         {formatLabel(f.zone)}
                       </span>
-                      <SourceBadge mode={f.source_mode} />
-                      <RealFrameBadge isReal={f.is_real_frame} />
                     </div>
                     <button
                       onClick={() => onJumpToReplay(f.frame_index)}

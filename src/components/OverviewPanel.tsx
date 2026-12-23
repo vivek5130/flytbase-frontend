@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { formatDuration } from "../lib/format";
 import type { PatrolDetailOut, ScenarioInfo, SystemLimits } from "../types/api";
-import { SourceBadge } from "./Badges";
 import { PatrolChartsRow } from "./PatrolCharts";
 import { InfoTip } from "./Tooltip";
 
@@ -82,7 +81,6 @@ export function OverviewPanel({
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="text-lg font-bold text-slate-900 sm:text-xl">{patrol.name}</h2>
-              <SourceBadge mode={patrol.mode} />
             </div>
             {patrol.summary && (
               <p className="max-w-2xl text-sm text-slate-500">{patrol.summary}</p>
@@ -229,14 +227,11 @@ export function OverviewPanel({
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 animate-fade-in">
               <div className="flex flex-col justify-between rounded-xl border border-sky-200/80 bg-sky-50/40 p-5">
                 <div>
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
                     <span className="inline-flex items-center gap-2 text-base font-bold text-slate-900">
                       <Database className="h-4 w-4 text-sky-600" />
                       Preloaded Demo Clip
                       <InfoTip text="Real 53.9s aerial parking lot clip stored in Supabase Storage with 22 extracted frames. Plays instantly with zero API calls." />
-                    </span>
-                    <span className="rounded-full border border-sky-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-sky-700">
-                      Free · Instant
                     </span>
                   </div>
                   <p className="mt-2 text-sm text-slate-600">
@@ -263,24 +258,17 @@ export function OverviewPanel({
 
               <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5">
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
                     <span className="inline-flex items-center gap-2 text-base font-bold text-slate-900">
                       <Upload className="h-4 w-4 text-slate-700" />
                       Upload MP4 / MOV
                       <InfoTip
                         text={`Max ${limits?.max_video_size_mb ?? 50} MB · ${limits?.max_video_duration_sec ?? 180}s · up to ${
                           limits?.max_extracted_frames ?? 30
-                        } frames analyzed with ${limits?.gemini_vision_model ?? "gemini-3.5-flash-lite"}.`}
+                        } frames analyzed with ${limits?.gemini_vision_model ?? "gemini-3.5-flash-lite"}.${
+                          geminiConfigured ? "" : " Set GEMINI_API_KEY in backend/.env for live analysis."
+                        }`}
                       />
-                    </span>
-                    <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                        geminiConfigured
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                          : "border-amber-200 bg-amber-50 text-amber-800"
-                      }`}
-                    >
-                      {geminiConfigured ? "AI Ready" : "No Key"}
                     </span>
                   </div>
 

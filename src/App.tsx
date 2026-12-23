@@ -1,31 +1,44 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, Database, Loader2, Menu, Sparkles, X } from "lucide-react";
+import {
+  AlertCircle,
+  BarChart3,
+  CheckCircle2,
+  Clock,
+  LayoutGrid,
+  Loader2,
+  Menu,
+  Play,
+  ShieldAlert,
+  Users,
+  X,
+} from "lucide-react";
 import { AlertsView } from "./components/AlertsView";
 import { AssistantView } from "./components/AssistantView";
 import { EntitiesView } from "./components/EntitiesView";
 import { EvaluationView } from "./components/EvaluationView";
+import { ObservabilityView } from "./components/ObservabilityView";
 import { OverviewPanel } from "./components/OverviewPanel";
 import { ReplayView } from "./components/ReplayView";
 import { Sidebar, type NavTab } from "./components/Sidebar";
 import { TimelineView } from "./components/TimelineView";
 import { Tooltip } from "./components/Tooltip";
-import { TryEventView } from "./components/TryEventView";
 import { api, ApiClientError } from "./lib/api";
 import type { HealthResponse, PatrolDetailOut, PatrolOut, ScenarioInfo, SystemLimits } from "./types/api";
 
+type DashboardSubTab = "overview" | "replay" | "timeline";
+type AlertsSubTab = "alerts" | "objects" | "accuracy";
+
 const TAB_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
-  overview: { title: "Overview", subtitle: "At-a-glance activity, charts, and patrol loader." },
-  replay: { title: "Watch Replay", subtitle: "Step through frames, flight map & alerts." },
-  timeline: { title: "Timeline", subtitle: "Search and filter patrol snapshots." },
-  entities: { title: "Tracked Objects", subtitle: "People & vehicles spotted across frames." },
-  alerts: { title: "Alerts", subtitle: "Flagged events with clear reasons & actions." },
-  assistant: { title: "Ask AI", subtitle: "Plain-English answers backed by patrol evidence." },
-  "try-event": { title: "Test an Event", subtitle: "Try any custom scenario against safety rules." },
-  evaluation: { title: "Accuracy", subtitle: "Real benchmark scores and limitations." },
+  dashboard: { title: "Dashboard", subtitle: "At-a-glance activity, patrol replay & timeline." },
+  alerts: { title: "Alerts & Objects", subtitle: "Flagged security events, sightings & accuracy." },
+  assistant: { title: "Ask AI", subtitle: "Chat, upload video, test events & inspect traces." },
+  observability: { title: "LLM Telemetry", subtitle: "Token usage, latency charts & full AI traces." },
 };
 
 export default function App() {
-  const [tab, setTab] = useState<NavTab>("overview");
+  const [tab, setTab] = useState<NavTab>("dashboard");
+  const [dashSub, setDashSub] = useState<DashboardSubTab>("overview");
+  const [alertsSub, setAlertsSub] = useState<AlertsSubTab>("alerts");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
@@ -168,7 +181,7 @@ export default function App() {
       setActivePatrol(detail);
       setPatrols(await api.listPatrols());
       setReplayStartIdx(0);
-      showToast("Demo video loaded — click Watch Replay to play it!");
+      showToast("Demo video loaded — open Watch Replay to play it!");
     } catch (err) {
       showError(err);
     } finally {
@@ -199,12 +212,28 @@ export default function App() {
     try {
       const updated = await api.ackAlert(alertId, ack);
       setActivePatrol((prev) =>
-        prev
-          ? { ...prev, alerts: prev.alerts.map((a) => (a.id === alertId ? updated : a)) }
-          : prev
+        prev ? { ...prev, alerts: prev.alerts.map((a) => (a.id === alertId ? updated : a)) } : prev
       );
     } catch (err) {
       showError(err);
+    }
+  };
+
+  const openFromOverview = (dest: "replay" | "alerts" | "timeline" | "entities" | "assistant") => {
+    if (dest === "replay") {
+      setTab("dashboard");
+      setDashSub("replay");
+    } else if (dest === "timeline") {
+      setTab("dashboard");
+      setDashSub("timeline");
+    } else if (dest === "alerts") {
+      setTab("alerts");
+      setAlertsSub("alerts");
+    } else if (dest === "entities") {
+      setTab("alerts");
+      setAlertsSub("objects");
+    } else {
+      setTab("assistant");
     }
   };
 
@@ -225,7 +254,7 @@ export default function App() {
       />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {/* Top bar */}
+        {/* Clean top bar */}
         <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-sm sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
@@ -247,7 +276,7 @@ export default function App() {
 
           <div className="flex items-center gap-2">
             {patrols.length > 0 && (
-              <Tooltip text="Switch between your loaded patrols" side="bottom">
+              <Tooltip text="Switch active patrol" side="bottom">
                 <select
                   value={activePatrol?.id || ""}
                   onChange={(e) => handleSelectPatrol(e.target.value)}
@@ -261,48 +290,11 @@ export default function App() {
                 </select>
               </Tooltip>
             )}
-
-            <Tooltip
-              text={
-                health?.database_connected
-                  ? "Connected to Supabase PostgreSQL & Storage."
-                  : health?.database_error || "Database unreachable."
-              }
-              side="bottom"
-            >
-              <span
-                className={`hidden cursor-help items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${health?.database_connected
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-red-200 bg-red-50 text-red-700"
-                  }`}
-              >
-                {/* <Database className="h-3 w-3" /> */}
-                {health?.database_connected ? "" : "DB Offline"}
-              </span>
-            </Tooltip>
-
-            <Tooltip
-              text={
-                health?.gemini_configured
-                  ? "Live Gemini Vision & AI Q&A are enabled."
-                  : "No Gemini API key set — demo modes & local fallback Q&A still work."
-              }
-              side="bottom"
-            >
-              <span
-                className={`hidden cursor-help items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold md:inline-flex ${health?.gemini_configured
-                  ? "border-sky-200 bg-sky-50 text-sky-700"
-                  : "border-slate-200 bg-slate-100 text-slate-600"
-                  }`}
-              >
-
-              </span>
-            </Tooltip>
           </div>
         </header>
 
         {/* Smooth scrolling content area */}
-        <main className="smooth-scroll flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
+        <main className="smooth-scroll flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-6xl space-y-5">
             {bannerError && (
               <div className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 shadow-sm animate-pop-in">
@@ -336,85 +328,125 @@ export default function App() {
                 <span>Starting SkySentinel AI...</span>
               </div>
             ) : (
-              <div key={tab} className="animate-page-in">
-                {tab === "overview" && (
-                  <OverviewPanel
+              <div key={tab} className="space-y-4 animate-page-in">
+                {/* 1. Dashboard (Overview | Watch Replay | Timeline) */}
+                {tab === "dashboard" && (
+                  <>
+                    <SubTabBar
+                      value={dashSub}
+                      onChange={setDashSub}
+                      items={[
+                        { id: "overview", label: "Overview", icon: LayoutGrid },
+                        { id: "replay", label: "Watch Replay", icon: Play },
+                        { id: "timeline", label: "Timeline", icon: Clock },
+                      ]}
+                    />
+
+                    {dashSub === "overview" && (
+                      <OverviewPanel
+                        patrol={activePatrol}
+                        scenarios={scenarios}
+                        limits={limits}
+                        geminiConfigured={Boolean(health?.gemini_configured)}
+                        busy={busy}
+                        busyLabel={busyLabel}
+                        onLoadScenario={handleLoadScenario}
+                        onLoadVisionDemo={handleLoadVisionDemo}
+                        onUploadVideo={handleUploadVideo}
+                        onOpenTab={openFromOverview}
+                      />
+                    )}
+                    {dashSub === "replay" &&
+                      (activePatrol ? (
+                        <ReplayView
+                          patrol={activePatrol}
+                          initialFrameIndex={replayStartIdx}
+                          onInspectAlerts={() => {
+                            setTab("alerts");
+                            setAlertsSub("alerts");
+                          }}
+                        />
+                      ) : (
+                        <EmptyPatrolPrompt onGoAskAI={() => setTab("assistant")} />
+                      ))}
+                    {dashSub === "timeline" &&
+                      (activePatrol ? (
+                        <TimelineView
+                          patrol={activePatrol}
+                          onJumpToReplay={(idx) => {
+                            setReplayStartIdx(idx);
+                            setDashSub("replay");
+                          }}
+                        />
+                      ) : (
+                        <EmptyPatrolPrompt onGoAskAI={() => setTab("assistant")} />
+                      ))}
+                  </>
+                )}
+
+                {/* 2. Alerts & Objects (Alerts | Tracked Objects | Accuracy) */}
+                {tab === "alerts" && (
+                  <>
+                    <SubTabBar
+                      value={alertsSub}
+                      onChange={setAlertsSub}
+                      items={[
+                        {
+                          id: "alerts",
+                          label: `Alerts${activePatrol ? ` (${activePatrol.alerts.length})` : ""}`,
+                          icon: ShieldAlert,
+                        },
+                        {
+                          id: "objects",
+                          label: `Tracked Objects${activePatrol ? ` (${activePatrol.entities.length})` : ""}`,
+                          icon: Users,
+                        },
+                        { id: "accuracy", label: "Accuracy", icon: BarChart3 },
+                      ]}
+                    />
+
+                    {alertsSub === "alerts" &&
+                      (activePatrol ? (
+                        <AlertsView patrol={activePatrol} onAckAlert={handleAckAlert} />
+                      ) : (
+                        <EmptyPatrolPrompt onGoAskAI={() => setTab("assistant")} />
+                      ))}
+                    {alertsSub === "objects" &&
+                      (activePatrol ? (
+                        <EntitiesView patrol={activePatrol} />
+                      ) : (
+                        <EmptyPatrolPrompt onGoAskAI={() => setTab("assistant")} />
+                      ))}
+                    {alertsSub === "accuracy" && <EvaluationView />}
+                  </>
+                )}
+
+                {/* 3. Unified Ask AI (Chat + Upload + Simulated + Test Event + Inline Traces) */}
+                {tab === "assistant" && (
+                  <AssistantView
                     patrol={activePatrol}
                     scenarios={scenarios}
                     limits={limits}
                     geminiConfigured={Boolean(health?.gemini_configured)}
-                    busy={busy}
-                    busyLabel={busyLabel}
-                    onLoadScenario={handleLoadScenario}
-                    onLoadVisionDemo={handleLoadVisionDemo}
-                    onUploadVideo={handleUploadVideo}
-                    onOpenTab={(next) => setTab(next)}
-                  />
-                )}
-
-                {tab === "replay" &&
-                  (activePatrol ? (
-                    <ReplayView
-                      patrol={activePatrol}
-                      initialFrameIndex={replayStartIdx}
-                      onInspectAlerts={() => setTab("alerts")}
-                    />
-                  ) : (
-                    <EmptyPatrolPrompt onGoOverview={() => setTab("overview")} />
-                  ))}
-
-                {tab === "timeline" &&
-                  (activePatrol ? (
-                    <TimelineView
-                      patrol={activePatrol}
-                      onJumpToReplay={(idx) => {
-                        setReplayStartIdx(idx);
-                        setTab("replay");
-                      }}
-                    />
-                  ) : (
-                    <EmptyPatrolPrompt onGoOverview={() => setTab("overview")} />
-                  ))}
-
-                {tab === "entities" &&
-                  (activePatrol ? (
-                    <EntitiesView patrol={activePatrol} />
-                  ) : (
-                    <EmptyPatrolPrompt onGoOverview={() => setTab("overview")} />
-                  ))}
-
-                {tab === "alerts" &&
-                  (activePatrol ? (
-                    <AlertsView patrol={activePatrol} onAckAlert={handleAckAlert} />
-                  ) : (
-                    <EmptyPatrolPrompt onGoOverview={() => setTab("overview")} />
-                  ))}
-
-                {tab === "assistant" &&
-                  (activePatrol ? (
-                    <AssistantView
-                      patrol={activePatrol}
-                      onSummaryUpdated={(summary, source) =>
-                        setActivePatrol((prev) =>
-                          prev ? { ...prev, summary, summary_source: source } : prev
-                        )
-                      }
-                    />
-                  ) : (
-                    <EmptyPatrolPrompt onGoOverview={() => setTab("overview")} />
-                  ))}
-
-                {tab === "try-event" && (
-                  <TryEventView
-                    activePatrol={activePatrol}
-                    onAppendedToPatrol={async (id) => {
-                      await refreshPatrolListAndSelect(id);
-                      showToast("Event added and safety rules re-checked.");
+                    onPatrolLoaded={async (detail) => {
+                      setActivePatrol(detail);
+                      setPatrols(await api.listPatrols());
+                      setReplayStartIdx(0);
                     }}
+                    onPatrolUpdated={async (id) => {
+                      await refreshPatrolListAndSelect(id);
+                    }}
+                    onSummaryUpdated={(summary, source) =>
+                      setActivePatrol((prev) =>
+                        prev ? { ...prev, summary, summary_source: source } : prev
+                      )
+                    }
+                    onOpenObservability={() => setTab("observability")}
                   />
                 )}
 
-                {tab === "evaluation" && <EvaluationView />}
+                {/* 4. LLM Telemetry & Observability */}
+                {tab === "observability" && <ObservabilityView />}
               </div>
             )}
           </div>
@@ -424,15 +456,48 @@ export default function App() {
   );
 }
 
-function EmptyPatrolPrompt({ onGoOverview }: { onGoOverview: () => void }) {
+function SubTabBar<T extends string>({
+  items,
+  value,
+  onChange,
+}: {
+  items: Array<{ id: T; label: string; icon: typeof LayoutGrid }>;
+  value: T;
+  onChange: (next: T) => void;
+}) {
+  return (
+    <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/90 bg-white p-1 shadow-sm">
+      {items.map((item) => {
+        const Icon = item.icon;
+        const active = value === item.id;
+        return (
+          <button
+            key={item.id}
+            onClick={() => onChange(item.id)}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+              active
+                ? "bg-sky-50 text-sky-700 shadow-sm"
+                : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+            }`}
+          >
+            <Icon className={`h-3.5 w-3.5 ${active ? "text-sky-600" : "text-slate-400"}`} />
+            {item.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function EmptyPatrolPrompt({ onGoAskAI }: { onGoAskAI: () => void }) {
   return (
     <div className="card p-12 text-center">
-      <p className="text-sm text-slate-600">Load a patrol from Home to explore this screen.</p>
+      <p className="text-sm text-slate-600">Load a demo patrol or upload a video in Ask AI to explore this view.</p>
       <button
-        onClick={onGoOverview}
-        className="mt-4 rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700"
+        onClick={onGoAskAI}
+        className="mt-4 rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700"
       >
-        Go to Home &amp; Load
+        Open Ask AI
       </button>
     </div>
   );

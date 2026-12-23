@@ -5,6 +5,7 @@ import type {
   EvaluationReport,
   FrameOut,
   HealthResponse,
+  ObservabilitySummaryOut,
   PatrolDetailOut,
   PatrolOut,
   ScenarioInfo,
@@ -146,4 +147,13 @@ export const api = {
     }),
 
   evaluation: () => request<EvaluationReport>("/api/evaluation"),
+
+  observability: (params?: { limit?: number; patrolId?: string; operation?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.limit) qs.set("limit", String(params.limit));
+    if (params?.patrolId) qs.set("patrol_id", params.patrolId);
+    if (params?.operation) qs.set("operation", params.operation);
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    return request<ObservabilitySummaryOut>(`/api/observability${suffix}`);
+  },
 };
