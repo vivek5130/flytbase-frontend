@@ -276,8 +276,8 @@ export default function App() {
                   : "border-red-200 bg-red-50 text-red-700"
                   }`}
               >
-                <Database className="h-3 w-3" />
-                {health?.database_connected ? "DB Ready" : "DB Offline"}
+                {/* <Database className="h-3 w-3" /> */}
+                {health?.database_connected ? "" : "DB Offline"}
               </span>
             </Tooltip>
 
@@ -295,8 +295,7 @@ export default function App() {
                   : "border-slate-200 bg-slate-100 text-slate-600"
                   }`}
               >
-                <Sparkles className="h-3 w-3" />
-                {health?.gemini_configured ? "AI Live" : "Demo Mode"}
+
               </span>
             </Tooltip>
           </div>
