@@ -2,16 +2,30 @@ import { useMemo, useState } from "react";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { mediaUrl } from "../lib/api";
 import { formatLabel, formatTime, SEVERITY_META } from "../lib/format";
-import type { AlertOut, PatrolDetailOut, Severity } from "../types/api";
+import type { AlertOut, BuiltinRuleMeta, PatrolDetailOut, RuleConfig, Severity } from "../types/api";
 import { SeverityBadge } from "./Badges";
+import { RuleConfigPanel } from "./RuleConfigPanel";
 import { InfoTip } from "./Tooltip";
 
 interface AlertsViewProps {
   patrol: PatrolDetailOut;
+  ruleConfig: RuleConfig | null;
+  builtinRules: BuiltinRuleMeta[];
+  onRuleConfigChange: (next: RuleConfig) => void;
+  onApplyRules: (cfg: RuleConfig) => void;
+  applyingRules?: boolean;
   onAckAlert: (alertId: string, ack: boolean) => void;
 }
 
-export function AlertsView({ patrol, onAckAlert }: AlertsViewProps) {
+export function AlertsView({
+  patrol,
+  ruleConfig,
+  builtinRules,
+  onRuleConfigChange,
+  onApplyRules,
+  applyingRules = false,
+  onAckAlert,
+}: AlertsViewProps) {
   const [sevFilter, setSevFilter] = useState<string>("");
 
   const frameMap = useMemo(() => {
@@ -31,7 +45,7 @@ export function AlertsView({ patrol, onAckAlert }: AlertsViewProps) {
         <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
           <ShieldCheck className="h-4 w-4 text-sky-600" />
           <span>Rule-based alerts only</span>
-          <InfoTip text="Every alert comes from clear, predictable Python rules (night gate person, repeat vehicle, loitering, restricted zone). AI never invents alerts on its own." />
+          <InfoTip text="Every alert comes from deterministic Python rules (built-in + your custom rules). AI never invents alerts on its own." />
         </div>
         <select
           value={sevFilter}
@@ -45,6 +59,17 @@ export function AlertsView({ patrol, onAckAlert }: AlertsViewProps) {
           <option value="low">Low</option>
         </select>
       </div>
+
+      {ruleConfig && builtinRules.length > 0 && (
+        <RuleConfigPanel
+          value={ruleConfig}
+          builtinRules={builtinRules}
+          onChange={onRuleConfigChange}
+          onApplyToPatrol={() => onApplyRules(ruleConfig)}
+          applying={applyingRules}
+          defaultOpen
+        />
+      )}
 
       {filtered.length === 0 ? (
         <div className="rounded-lg border border-slate-200 bg-white p-10 text-center">

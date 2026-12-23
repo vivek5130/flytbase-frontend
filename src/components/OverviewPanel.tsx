@@ -14,20 +14,23 @@ import {
   Video,
 } from "lucide-react";
 import { formatDuration } from "../lib/format";
-import type { PatrolDetailOut, ScenarioInfo, SystemLimits } from "../types/api";
+import type { PatrolDetailOut, RuleConfig, ScenarioInfo, SystemLimits } from "../types/api";
 import { PatrolChartsRow } from "./PatrolCharts";
+import { RuleConfigPanel } from "./RuleConfigPanel";
 import { InfoTip } from "./Tooltip";
 
 interface OverviewPanelProps {
   patrol: PatrolDetailOut | null;
   scenarios: ScenarioInfo[];
   limits: SystemLimits | null;
+  ruleConfig: RuleConfig | null;
+  onRuleConfigChange: (next: RuleConfig) => void;
   geminiConfigured: boolean;
   busy: boolean;
   busyLabel: string;
   onLoadScenario: (scenarioKey: string) => void;
   onLoadVisionDemo: () => void;
-  onUploadVideo: (file: File, targetFrames: number, name: string) => void;
+  onUploadVideo: (file: File, targetFrames: number, name: string, ruleConfig?: RuleConfig) => void;
   onOpenTab: (tab: "replay" | "alerts" | "timeline" | "entities" | "assistant") => void;
 }
 
@@ -35,6 +38,8 @@ export function OverviewPanel({
   patrol,
   scenarios,
   limits,
+  ruleConfig,
+  onRuleConfigChange,
   geminiConfigured,
   busy,
   busyLabel,
@@ -312,11 +317,21 @@ export function OverviewPanel({
                   </label>
 
                   {fileError && <p className="text-xs font-semibold text-rose-600">{fileError}</p>}
+
+                  {ruleConfig && limits?.available_builtin_rules && (
+                    <RuleConfigPanel
+                      value={ruleConfig}
+                      builtinRules={limits.available_builtin_rules}
+                      onChange={onRuleConfigChange}
+                      defaultOpen
+                      compact
+                    />
+                  )}
                 </div>
 
                 <button
                   disabled={busy || !selectedFile}
-                  onClick={() => selectedFile && onUploadVideo(selectedFile, targetFrames, customName)}
+                  onClick={() => selectedFile && onUploadVideo(selectedFile, targetFrames, customName, ruleConfig ?? undefined)}
                   className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-700 disabled:opacity-50"
                 >
                   <Camera className="h-4 w-4" />

@@ -23,10 +23,12 @@ import type {
   CustomEventResponse,
   LLMTraceOut,
   PatrolDetailOut,
+  RuleConfig,
   ScenarioInfo,
   SystemLimits,
 } from "../types/api";
 import { SeverityBadge } from "./Badges";
+import { RuleConfigPanel } from "./RuleConfigPanel";
 import { Tooltip } from "./Tooltip";
 import { VisualEventBuilder } from "./VisualEventBuilder";
 
@@ -34,6 +36,8 @@ interface AssistantViewProps {
   patrol: PatrolDetailOut | null;
   scenarios: ScenarioInfo[];
   limits: SystemLimits | null;
+  ruleConfig?: RuleConfig | null;
+  onRuleConfigChange?: (next: RuleConfig) => void;
   geminiConfigured: boolean;
   onPatrolLoaded: (detail: PatrolDetailOut, note?: string) => void;
   onPatrolUpdated: (patrolId: string) => Promise<void>;
@@ -65,6 +69,8 @@ export function AssistantView({
   patrol,
   scenarios,
   limits,
+  ruleConfig,
+  onRuleConfigChange,
   geminiConfigured,
   onPatrolLoaded,
   onPatrolUpdated,
@@ -81,8 +87,9 @@ export function AssistantView({
   const [openTraces, setOpenTraces] = useState<Record<number, boolean>>({});
   const [showSimPicker, setShowSimPicker] = useState(false);
 
-  // Inline "Test an Event" drawer inside Ask AI
+  // Inline "Test an Event" drawer & "Upload Video + Rules" drawer inside Ask AI
   const [showEventBar, setShowEventBar] = useState(false);
+  const [showUploadBar, setShowUploadBar] = useState(false);
   const [targetFrames, setTargetFrames] = useState(12);
 
   const scrollBottom = () => {
@@ -148,10 +155,16 @@ export function AssistantView({
       return;
     }
     setError(null);
+    setShowUploadBar(false);
     setBusy(`Extracting ${targetFrames} frames from ${file.name} & analyzing with Gemini Vision...`);
     pushMessage({ kind: "user", text: `Uploaded video: ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB, ${targetFrames} frames)` });
     try {
-      const detail = await api.uploadVideo(file, targetFrames, file.name.replace(/\.[^.]+$/, ""));
+      const detail = await api.uploadVideo(
+        file,
+        targetFrames,
+        file.name.replace(/\.[^.]+$/, ""),
+        ruleConfig ?? undefined
+      );
       onPatrolLoaded(detail);
       pushMessage({
         kind: "system",
@@ -564,7 +577,7 @@ export function AssistantView({
           </div>
         )}
 
-        {/* Visual "Test an Event" Slider & Frame Strip */}
+        {/* Visual "Test an Event" Form */}
         {showEventBar && (
           <VisualEventBuilder
             patrol={patrol}
@@ -572,6 +585,66 @@ export function AssistantView({
             onClose={() => setShowEventBar(false)}
             onSubmit={handleSubmitEvent}
           />
+        )}
+
+        {/* Inline "Upload Video + Alert Rules" Drawer */}
+        {showUploadBar && (
+          <div className="mx-3 mb-2.5 space-y-3 rounded-2xl border border-sky-200 bg-white p-4 shadow-md sm:mx-4 animate-pop-in">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <Paperclip className="h-4 w-4 text-sky-600" />
+                Upload Video &amp; Choose Alert Rules
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-600">
+                  <span>Frames</span>
+                  <input
+                    type="number"
+                    min={5}
+                    max={limits?.max_extracted_frames ?? 30}
+                    value={targetFrames}
+                    onChange={(e) => setTargetFrames(Number(e.target.value) || 12)}
+                    className="w-10 bg-transparent text-right font-mono font-semibold text-slate-900 focus:outline-none"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowUploadBar(false)}
+                  className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  aria-label="Close upload drawer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {ruleConfig && onRuleConfigChange && limits?.available_builtin_rules && (
+              <div className="smooth-scroll max-h-[280px] overflow-y-auto pr-0.5">
+                <RuleConfigPanel
+                  value={ruleConfig}
+                  builtinRules={limits.available_builtin_rules}
+                  onChange={onRuleConfigChange}
+                  defaultOpen
+                  compact
+                />
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <span className="text-[11px] text-slate-500">
+                .mp4 or .mov · max {limits?.max_video_size_mb ?? 50} MB · {limits?.max_video_duration_sec ?? 180}s
+              </span>
+              <button
+                type="button"
+                disabled={Boolean(busy)}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-sky-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-sky-700 disabled:opacity-50"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Choose Video &amp; Analyze
+              </button>
+            </div>
+          </div>
         )}
 
         {/* Quick Actions Strip directly above the composer */}
@@ -611,15 +684,22 @@ export function AssistantView({
           <Tooltip
             text={
               geminiConfigured
-                ? `Upload MP4/MOV (${targetFrames} frames extracted & analyzed with Gemini Vision)`
+                ? "Upload MP4/MOV and configure alert rules"
                 : "Set GEMINI_API_KEY in backend/.env to analyze fresh videos"
             }
           >
             <button
               type="button"
               disabled={Boolean(busy)}
-              onClick={() => fileInputRef.current?.click()}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 transition hover:border-sky-400 hover:bg-sky-50 hover:text-sky-700 disabled:opacity-50"
+              onClick={() => {
+                setShowEventBar(false);
+                setShowUploadBar((v) => !v);
+              }}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition disabled:opacity-50 ${
+                showUploadBar
+                  ? "border-sky-400 bg-sky-50 text-sky-700"
+                  : "border-slate-200 bg-slate-50 text-slate-600 hover:border-sky-400 hover:bg-sky-50 hover:text-sky-700"
+              }`}
               aria-label="Upload video"
             >
               <Paperclip className="h-4 w-4" />
@@ -630,7 +710,10 @@ export function AssistantView({
             <button
               type="button"
               disabled={Boolean(busy)}
-              onClick={() => setShowEventBar((v) => !v)}
+              onClick={() => {
+                setShowUploadBar(false);
+                setShowEventBar((v) => !v);
+              }}
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition disabled:opacity-50 ${
                 showEventBar
                   ? "border-violet-400 bg-violet-50 text-violet-700"
@@ -640,20 +723,6 @@ export function AssistantView({
             >
               <FlaskConical className="h-4 w-4" />
             </button>
-          </Tooltip>
-
-          <Tooltip text="Frames to extract when uploading a video (5–30)">
-            <label className="hidden items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] font-medium text-slate-500 sm:inline-flex">
-              <Upload className="h-3 w-3" />
-              <input
-                type="number"
-                min={5}
-                max={limits?.max_extracted_frames ?? 30}
-                value={targetFrames}
-                onChange={(e) => setTargetFrames(Number(e.target.value) || 12)}
-                className="w-8 bg-transparent text-center font-mono font-semibold text-slate-800 focus:outline-none"
-              />
-            </label>
           </Tooltip>
 
           <input

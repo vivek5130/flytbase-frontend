@@ -8,6 +8,7 @@ import type {
   ObservabilitySummaryOut,
   PatrolDetailOut,
   PatrolOut,
+  RuleConfig,
   ScenarioInfo,
   SummaryResponse,
   SystemLimits,
@@ -94,16 +95,23 @@ export const api = {
       method: "POST",
     }),
 
-  uploadVideo: (file: File, targetFrames: number, patrolName?: string) => {
+  uploadVideo: (file: File, targetFrames: number, patrolName?: string, ruleConfig?: RuleConfig) => {
     const form = new FormData();
     form.append("file", file);
     form.append("target_frames", String(targetFrames));
     if (patrolName?.trim()) form.append("patrol_name", patrolName.trim());
+    if (ruleConfig) form.append("rule_config_json", JSON.stringify(ruleConfig));
     return request<PatrolDetailOut>("/api/patrols/vision-upload", {
       method: "POST",
       body: form,
     });
   },
+
+  applyRules: (patrolId: string, ruleConfig: RuleConfig) =>
+    request<PatrolDetailOut>(`/api/patrols/${encodeURIComponent(patrolId)}/rules`, {
+      method: "POST",
+      body: JSON.stringify(ruleConfig),
+    }),
 
   filterFrames: (patrolId: string, params: Record<string, string>) => {
     const qs = new URLSearchParams();

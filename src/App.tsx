@@ -23,7 +23,7 @@ import { Sidebar, type NavTab } from "./components/Sidebar";
 import { TimelineView } from "./components/TimelineView";
 import { Tooltip } from "./components/Tooltip";
 import { api, ApiClientError } from "./lib/api";
-import type { HealthResponse, PatrolDetailOut, PatrolOut, ScenarioInfo, SystemLimits } from "./types/api";
+import type { HealthResponse, PatrolDetailOut, PatrolOut, RuleConfig, ScenarioInfo, SystemLimits } from "./types/api";
 
 type DashboardSubTab = "overview" | "replay" | "timeline";
 type AlertsSubTab = "alerts" | "objects" | "accuracy";
@@ -50,6 +50,7 @@ export default function App() {
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [limits, setLimits] = useState<SystemLimits | null>(null);
+  const [ruleConfig, setRuleConfig] = useState<RuleConfig | null>(null);
   const [scenarios, setScenarios] = useState<ScenarioInfo[]>([]);
   const [patrols, setPatrols] = useState<PatrolOut[]>([]);
   const [activePatrol, setActivePatrol] = useState<PatrolDetailOut | null>(null);
@@ -113,6 +114,7 @@ export default function App() {
         if (!active) return;
         setHealth(h);
         setLimits(lim);
+        setRuleConfig(lim.default_rules);
         setScenarios(scen);
         setPatrols(list);
 
@@ -190,16 +192,34 @@ export default function App() {
     }
   };
 
-  const handleUploadVideo = async (file: File, targetFrames: number, name: string) => {
+  const handleUploadVideo = async (file: File, targetFrames: number, name: string, cfg?: RuleConfig) => {
     setBannerError(null);
     setBusy(true);
     setBusyLabel(`Analyzing ${file.name} with Gemini Vision...`);
     try {
-      const detail = await api.uploadVideo(file, targetFrames, name);
+      const detail = await api.uploadVideo(file, targetFrames, name, cfg ?? ruleConfig ?? undefined);
       setActivePatrol(detail);
       setPatrols(await api.listPatrols());
       setReplayStartIdx(0);
-      showToast(`Done! Analyzed ${detail.frames.length} real frames.`);
+      showToast(`Done! Analyzed ${detail.frames.length} real frames (${detail.alerts.length} alert(s)).`);
+    } catch (err) {
+      showError(err);
+    } finally {
+      setBusy(false);
+      setBusyLabel("");
+    }
+  };
+
+  const handleApplyRules = async (cfg: RuleConfig) => {
+    if (!activePatrol) return;
+    setBannerError(null);
+    setBusy(true);
+    setBusyLabel("Re-running alert rules on saved observations (0 AI calls)...");
+    try {
+      const detail = await api.applyRules(activePatrol.id, cfg);
+      setActivePatrol(detail);
+      setPatrols(await api.listPatrols());
+      showToast(`Rules applied — ${detail.alerts.length} alert(s) triggered.`);
     } catch (err) {
       showError(err);
     } finally {
@@ -347,6 +367,8 @@ export default function App() {
                         patrol={activePatrol}
                         scenarios={scenarios}
                         limits={limits}
+                        ruleConfig={ruleConfig}
+                        onRuleConfigChange={setRuleConfig}
                         geminiConfigured={Boolean(health?.gemini_configured)}
                         busy={busy}
                         busyLabel={busyLabel}
@@ -407,7 +429,15 @@ export default function App() {
 
                     {alertsSub === "alerts" &&
                       (activePatrol ? (
-                        <AlertsView patrol={activePatrol} onAckAlert={handleAckAlert} />
+                        <AlertsView
+                          patrol={activePatrol}
+                          ruleConfig={ruleConfig}
+                          builtinRules={limits?.available_builtin_rules ?? []}
+                          onRuleConfigChange={setRuleConfig}
+                          onApplyRules={handleApplyRules}
+                          applyingRules={busy}
+                          onAckAlert={handleAckAlert}
+                        />
                       ) : (
                         <EmptyPatrolPrompt onGoAskAI={() => setTab("assistant")} />
                       ))}
@@ -427,6 +457,8 @@ export default function App() {
                     patrol={activePatrol}
                     scenarios={scenarios}
                     limits={limits}
+                    ruleConfig={ruleConfig}
+                    onRuleConfigChange={setRuleConfig}
                     geminiConfigured={Boolean(health?.gemini_configured)}
                     onPatrolLoaded={async (detail) => {
                       setActivePatrol(detail);

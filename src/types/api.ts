@@ -158,6 +158,35 @@ export interface HealthResponse {
   timestamp: string;
 }
 
+export interface BuiltinRuleMeta {
+  id: string;
+  name: string;
+  description: string;
+  default_severity: Severity;
+}
+
+export interface CustomRuleSpec {
+  id: string;
+  name: string;
+  object_type: string;
+  zone: string;
+  time_scope: "any" | "night" | "day";
+  activity: string;
+  keyword?: string | null;
+  severity: Severity;
+  enabled: boolean;
+}
+
+export interface RuleConfig {
+  night_start_hour: number;
+  night_end_hour: number;
+  loitering_threshold_sec: number;
+  repeat_vehicle_min_gap_sec: number;
+  restricted_zones: string[];
+  enabled_rules: string[];
+  custom_rules: CustomRuleSpec[];
+}
+
 export interface SystemLimits {
   max_video_size_mb: number;
   max_video_duration_sec: number;
@@ -166,13 +195,9 @@ export interface SystemLimits {
   allowed_extensions: string[];
   gemini_configured: boolean;
   gemini_vision_model: string;
-  default_rules: {
-    night_start_hour: number;
-    night_end_hour: number;
-    loitering_threshold_sec: number;
-    repeat_vehicle_min_gap_sec: number;
-    restricted_zones: string[];
-  };
+  supabase_storage_configured?: boolean;
+  default_rules: RuleConfig;
+  available_builtin_rules?: BuiltinRuleMeta[];
 }
 
 export interface LLMTraceOut {
